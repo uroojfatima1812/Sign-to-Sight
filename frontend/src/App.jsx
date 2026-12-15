@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
+import OfflineBanner from './components/OfflineBanner';
 import ErrorBoundary from './components/ErrorBoundary';
 import Spinner from './components/Spinner';
 import { useAuth } from './context/AuthContext';
@@ -55,6 +56,7 @@ export default function App() {
   return (
     <>
       <a href="#main" className="skip-link">{t('nav.skip')}</a>
+      <OfflineBanner />
       <Navbar />
       <main id="main">
         <ErrorBoundary>
