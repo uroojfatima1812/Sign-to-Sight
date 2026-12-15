@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import authRoutes from './authRoutes.js';
 import lectureRoutes from './lectureRoutes.js';
+import signRoutes from './signRoutes.js';
 import translateRoutes from './translateRoutes.js';
 import { dbState } from '../config/db.js';
 
@@ -11,5 +12,6 @@ router.get('/health', (_req, res) => {
 });
 router.use('/auth', authRoutes);
 router.use('/lectures', lectureRoutes);
+router.use('/signs', signRoutes);
 router.use('/translate', translateRoutes);
 export default router;
