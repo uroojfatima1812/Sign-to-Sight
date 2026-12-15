@@ -2,7 +2,7 @@
 
 Live captions and picture sign cards for Deaf and Hard-of-Hearing students.
 
-**Progress: step 9 of 10 - Theme and offline reading**
+**Progress: Theme and offline reading**
 
 Team: Rida Zainab (245145), Urooj Fatima (245436), Rabia Ashraf (245201) - Air University, Full Stack Development (CS301L).
 
