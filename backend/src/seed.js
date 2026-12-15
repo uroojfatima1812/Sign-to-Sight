@@ -9,6 +9,7 @@ import { env } from './config/env.js';
 import User from './models/User.js';
 import Lecture from './models/Lecture.js';
 import Caption from './models/Caption.js';
+import Feedback from './models/Feedback.js';
 import Sign from './models/Sign.js';
 import { cards } from './data/signCards.js';
 import { passwordError } from './utils/password.js';
@@ -65,6 +66,7 @@ const letterCard = (ch) => wrap(`<text x="120" y="160" font-size="140" font-fami
     ];
     const lec = await Lecture.create({ user: made.teacher._id, title: 'Full Stack Development - React Hooks', subject: 'CS301L', isShared: true, captionCount: lines.length, wordCount: lines.join(' ').split(' ').length });
     await Caption.insertMany(lines.map((t, i) => ({ lecture: lec._id, recognizedText: t, timestamp: new Date(Date.now() + i * 4000) })));
+    await Feedback.create({ user: made.student._id, subject: 'Urdu captions please', message: 'It would help a lot to have Urdu translation enabled by default.', rating: 5 });
   }
 
   // Signs: add missing ones, refresh placeholder art, never touch admin-uploaded images

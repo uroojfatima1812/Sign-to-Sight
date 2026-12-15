@@ -4,9 +4,13 @@ export const ROUTES = {
   login: '/login',
   register: '/register',
   live: '/live',
+  video: '/video',
   dashboard: '/dashboard',
   shared: '/shared',
   lecture: (id) => `/lectures/${id}`,
   lecturePattern: '/lectures/:id',
   profile: '/profile',
+  feedback: '/feedback',
+  notes: '/notes',
+  admin: { root: '/admin', users: '/admin/users', lectures: '/admin/lectures', signs: '/admin/signs', feedback: '/admin/feedback', logs: '/admin/logs' },
 };

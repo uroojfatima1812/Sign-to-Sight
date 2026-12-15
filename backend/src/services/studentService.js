@@ -1,5 +1,6 @@
 import Lecture from '../models/Lecture.js';
 import LectureView from '../models/LectureView.js';
+import Note from '../models/Note.js';
 import { serializeLecture } from '../utils/serializers.js';
 
 // Lectures this person can read in "shared" lists
@@ -21,3 +22,25 @@ export async function markOpened(user, lectureId) {
   await LectureView.updateOne({ user: user._id, lecture: lectureId }, { $set: { lastOpenedAt: new Date() } }, { upsert: true });
 }
 
+// Numbers and shortcuts for the student home page
+export async function summary(user) {
+  const filter = await sharedFilterFor(user);
+  const populate = { path: 'user', select: 'name role' };
+  const [available, notes, views, latest] = await Promise.all([
+    Lecture.find(filter).select('_id').lean(),
+    Note.countDocuments({ user: user._id }),
+    LectureView.find({ user: user._id }).sort({ lastOpenedAt: -1 }).limit(20).lean(),
+    Lecture.find(filter).sort({ createdAt: -1, _id: -1 }).limit(3).populate(populate).lean(),
+  ]);
+  const availableIds = new Set(available.map((l) => String(l._id)));
+  const openedIds = await LectureView.find({ user: user._id, lecture: { $in: [...availableIds] } }).distinct('lecture');
+  const recentIds = views.filter((v) => availableIds.has(String(v.lecture))).slice(0, 3);
+  const recentLectures = recentIds.length ? await Lecture.find({ _id: { $in: recentIds.map((v) => v.lecture) } }).populate(populate).lean() : [];
+  const byId = new Map(recentLectures.map((l) => [String(l._id), l]));
+  const continueReading = recentIds.map((v) => ({ ...serializeLecture(byId.get(String(v.lecture))), lastOpenedAt: v.lastOpenedAt })).filter((l) => l._id);
+  return {
+    totals: { available: available.length, unread: available.length - openedIds.length, notes },
+    continueReading,
+    latest: await withViewState(user, latest),
+  };
+}

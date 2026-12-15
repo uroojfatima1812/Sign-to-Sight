@@ -20,9 +20,12 @@ export default function Navbar() {
   // What each role sees in the menu
   const role = user?.role;
   const links = !user ? [] : [
-    ...(CAN_RECORD(role) ? [[ROUTES.live, 'nav.live']] : []),
-    ...(role !== 'student' ? [[ROUTES.dashboard, 'nav.dashboard']] : []),
+    ...(CAN_RECORD(role) ? [[ROUTES.live, 'nav.live'], [ROUTES.video, 'nav.video']] : []),
+    [ROUTES.dashboard, role === 'student' ? 'nav.home' : 'nav.dashboard'],
     [ROUTES.shared, role === 'student' ? 'nav.recorded' : 'nav.shared'],
+    ...(role === 'student' ? [[ROUTES.notes, 'nav.notes']] : []),
+    ...(role !== 'admin' ? [[ROUTES.feedback, 'nav.feedback']] : []),
+    ...(role === 'admin' ? [[ROUTES.admin.root, 'nav.admin']] : []),
   ];
   const cls = ({ isActive }) => 'nav-link' + (isActive ? ' active' : '');
 

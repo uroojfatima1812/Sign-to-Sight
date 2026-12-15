@@ -164,6 +164,7 @@ export default function LiveCaptions() {
           <p className="small text-muted mt-3">
             {t('live.privacy')}
           </p>
+          <Link to={ROUTES.video} className="small">{t('live.videoLink')}</Link>
         </div>
       </div>
 

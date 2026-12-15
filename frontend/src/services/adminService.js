@@ -1,0 +1,20 @@
+import api, { unwrap, unwrapList } from './api.js';
+
+export const getStats = () => api.get('/admin/stats').then(unwrap);
+export const listLogs = (params, signal) => api.get('/admin/logs', { params, signal }).then(unwrapList);
+export const listUsers = (params, signal) => api.get('/admin/users', { params, signal }).then(unwrapList);
+export const createUser = (payload) => api.post('/admin/users', payload).then((r) => unwrap(r).user);
+export const updateUser = (id, payload) => api.patch(`/admin/users/${id}`, payload).then((r) => unwrap(r).user);
+export const deleteUser = (id) => api.delete(`/admin/users/${id}`).then(unwrap);
+export const listAllLectures = (params, signal) => api.get('/admin/lectures', { params, signal }).then(unwrapList);
+export const deleteAnyLecture = (id) => api.delete(`/admin/lectures/${id}`).then(unwrap);
+export const listAllFeedback = (params, signal) => api.get('/admin/feedback', { params, signal }).then(unwrapList);
+export const updateFeedback = (id, payload) => api.patch(`/admin/feedback/${id}`, payload).then((r) => unwrap(r).feedback);
+export const deleteFeedback = (id) => api.delete(`/admin/feedback/${id}`).then(unwrap);
+export const listSigns = (params, signal) => api.get('/admin/signs', { params, signal }).then(unwrapList);
+export const createSign = (payload) => api.post('/admin/signs', payload).then((r) => unwrap(r).sign);
+export const updateSign = (id, payload) => api.patch(`/admin/signs/${id}`, payload).then((r) => unwrap(r).sign);
+export const upsertSign = (payload) => api.post('/admin/signs/upsert', payload).then(unwrap);
+export const deleteSign = (id) => api.delete(`/admin/signs/${id}`).then(unwrap);
+export const listMissingWords = () => api.get('/admin/missing').then(unwrap);
+export const dismissMissingWord = (id) => api.delete(`/admin/missing/${id}`).then(unwrap);

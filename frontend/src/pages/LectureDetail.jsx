@@ -16,6 +16,7 @@ import SignStrip from '../components/SignStrip';
 import ReaderToolbar from '../components/ReaderToolbar';
 import ReaderCaption from '../components/ReaderCaption';
 import useSignDictionary from '../hooks/useSignDictionary.js';
+import { saveNote, deleteNote } from '../services/noteService.js';
 import { matchTokens, tokenize } from '../utils/signs';
 
 export default function LectureDetail() {
@@ -35,6 +36,11 @@ export default function LectureDetail() {
   const [showSigns, setShowSigns] = useState(true);
   const { dict } = useSignDictionary();
   const [focusId, setFocusId] = useState(null);
+  // Bookmarks: local changes on top of what the server sent with each caption
+  const [noteMap, setNoteMap] = useState({});
+  const [editingId, setEditingId] = useState(null);
+  const [draft, setDraft] = useState('');
+  const [noteBusy, setNoteBusy] = useState(false);
 
   // Captions are loaded one page at a time and searched on the server
   const fetchCaptions = (params, signal) => listLectureCaptions(id, params, signal);
@@ -51,6 +57,7 @@ export default function LectureDetail() {
   const items = captions.items || [];
   const focused = items.find((c) => c._id === focusId) || items[0] || null;
   const signItems = useMemo(() => (focused && showSigns ? matchTokens(tokenize(focused.recognizedText), dict).items : []), [focused, showSigns, dict]);
+  const noteOf = (c) => (c._id in noteMap ? noteMap[c._id] : c.note);
 
   if (error && !data) return <div className="container py-4"><Alert>{error}</Alert><Link to={ROUTES.dashboard}>{t('ld.backMine')}</Link></div>;
   if (!data) return <Spinner />;
@@ -75,7 +82,24 @@ export default function LectureDetail() {
   };
   const remove = async () => {
     if (!window.confirm(t('ld.confirmDelete'))) return;
-    try { await deleteLecture(id); navigate(ROUTES.dashboard); } catch (e) { setError(errMsg(e)); }
+    try { await deleteLecture(id); navigate(user.role === 'admin' && !isOwner ? ROUTES.admin.lectures : ROUTES.dashboard); } catch (e) { setError(errMsg(e)); }
+  };
+  const toggleBookmark = async (c) => {
+    setNoteBusy(true);
+    try {
+      const current = noteOf(c);
+      if (current) { await deleteNote(current._id); setNoteMap((m) => ({ ...m, [c._id]: null })); if (editingId === c._id) setEditingId(null); }
+      else { const n = await saveNote({ lecture: id, caption: c._id, text: '' }); setNoteMap((m) => ({ ...m, [c._id]: { _id: n._id, text: n.text } })); }
+    } catch (e) { setError(errMsg(e)); } finally { setNoteBusy(false); }
+  };
+  const openEditor = (captionId) => { const c = items.find((x) => x._id === captionId); setDraft(c ? noteOf(c)?.text || '' : ''); setEditingId(captionId); };
+  const saveEditor = async (captionId) => {
+    setNoteBusy(true);
+    try {
+      const n = await saveNote({ lecture: id, caption: captionId, text: draft });
+      setNoteMap((m) => ({ ...m, [captionId]: { _id: n._id, text: n.text } }));
+      setEditingId(null);
+    } catch (e) { setError(errMsg(e)); } finally { setNoteBusy(false); }
   };
   const download = async () => {
     try { downloadBlob(await downloadTranscript(id), `${safeFileName(lecture.title, 'lecture')}.txt`); } catch (e) { setError(errMsg(e)); }
@@ -120,8 +144,17 @@ export default function LectureDetail() {
           <ReaderCaption
             key={c._id}
             caption={c}
+            note={noteOf(c)}
             focused={focused?._id === c._id}
+            editing={editingId === c._id}
+            draft={draft}
+            busy={noteBusy}
             onFocus={setFocusId}
+            onBookmark={toggleBookmark}
+            onEdit={openEditor}
+            onDraft={setDraft}
+            onSave={saveEditor}
+            onCancel={() => setEditingId(null)}
           />
         ))}
       </div>

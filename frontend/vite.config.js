@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react()],
+    worker: { format: 'es' },
     server: { port: 5173, proxy: { '/api': env.DEV_API_TARGET || 'http://localhost:5000' } },
     preview: { port: 4173 },
     build: {

@@ -15,4 +15,4 @@ export const CAN_LIVE_CAPTION = CAN_RECORD; // same rule, older name used in a f
 export const IS_ADMIN = (role) => role === 'admin';
 
 // Where each role lands after logging in
-export const homeFor = () => ROUTES.dashboard;
+export const homeFor = (role) => (role === 'admin' ? ROUTES.admin.root : ROUTES.dashboard);
