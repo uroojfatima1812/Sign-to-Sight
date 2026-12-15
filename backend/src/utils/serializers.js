@@ -22,7 +22,7 @@ export const serializeLecture = (l, opts) => {
   return {
     _id: idOf(o), title: o.title, subject: o.subject, language: o.language, isShared: !!o.isShared, sharedWithTeachers: !!o.sharedWithTeachers,
     captionCount: o.captionCount, wordCount: o.wordCount, user: person(o.user, opts),
-    createdAt: o.createdAt, updatedAt: o.updatedAt,
+    course: o.course && typeof o.course === 'object' && 'name' in o.course ? { _id: idOf(o.course), name: o.course.name } : idOf(o.course), createdAt: o.createdAt, updatedAt: o.updatedAt,
   };
 };
 export const serializeCaption = (c) => {
@@ -56,3 +56,22 @@ export const serializeNote = (n, extra = {}) => {
   return { _id: idOf(o), lecture: lec || (o.lecture ? idOf({ _id: o.lecture }) : null), caption: String(o.caption), captionText: o.captionText, text: o.text || '', createdAt: o.createdAt, updatedAt: o.updatedAt, ...extra };
 };
 
+export const serializeCourse = (c, { code = false, extra = {} } = {}) => {
+  const o = plain(c);
+  const out = { _id: idOf(o), name: o.name, subject: o.subject || '', owner: person(o.owner), createdAt: o.createdAt, ...extra };
+  if (code) out.joinCode = o.joinCode;
+  return out;
+};
+export const serializeQuestion = (q) => {
+  const o = plain(q);
+  const lec = o.lecture && typeof o.lecture === 'object' && o.lecture.title !== undefined ? { _id: idOf(o.lecture), title: o.lecture.title } : idOf(o.lecture);
+  return {
+    _id: idOf(o), lecture: lec, caption: idOf(o.caption), captionText: o.captionText || '', text: o.text, answer: o.answer || '',
+    status: o.answeredAt ? 'answered' : 'open', student: person(o.student), teacher: person(o.teacher), createdAt: o.createdAt, answeredAt: o.answeredAt || null,
+  };
+};
+export const serializeNotification = (n) => {
+  const o = plain(n);
+  const data = o.data instanceof Map ? Object.fromEntries(o.data) : o.data || {};
+  return { _id: idOf(o), type: o.type, data, lecture: idOf(o.lecture), question: idOf(o.question), read: !!o.read, createdAt: o.createdAt };
+};
