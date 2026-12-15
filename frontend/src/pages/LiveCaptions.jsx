@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useSpeechRecognition from '../hooks/useSpeechRecognition';
+import useSignDictionary from '../hooks/useSignDictionary';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import RoleBadge from '../components/RoleBadge';
@@ -11,9 +12,11 @@ import { downloadText } from '../utils/download.js';
 import { fmtTime } from '../utils/format.js';
 import { SPEECH_LANGS, TRANSLATE_TO } from '../constants/languages.js';
 import { ROUTES } from '../constants/routes.js';
+import { matchText } from '../utils/signs';
 import Alert from '../components/Alert';
 import Modal from '../components/Modal';
 import Waveform from '../components/Waveform';
+import SignStrip from '../components/SignStrip';
 import CaptionFeed from '../components/CaptionFeed';
 import Icon from '../components/Icon';
 
@@ -22,12 +25,15 @@ export default function LiveCaptions() {
   const { t } = useLang();
   const navigate = useNavigate();
   const prefs = user?.preferences;
+  const { dict, dictRef, report } = useSignDictionary();
 
   const [captions, setCaptions] = useState([]);
   const [lang, setLang] = useState(prefs?.language || 'en-US');
   const [translateTo, setTranslateTo] = useState('');
   const [fontSize, setFontSize] = useState(prefs?.fontSize || 30);
   const [contrast, setContrast] = useState(prefs?.highContrast ?? true);
+  const [showSigns, setShowSigns] = useState(true);
+  const [spell, setSpell] = useState(true);
   const [notice, setNotice] = useState('');
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveForm, setSaveForm] = useState({ title: '', subject: '' });
@@ -44,6 +50,7 @@ export default function LiveCaptions() {
   const handleFinal = (text) => {
     const id = ++idRef.current;
     setCaptions((c) => [...c, { id, text, time: new Date().toISOString(), translation: '' }]);
+    report(matchText(text, dictRef.current, { spell: false }).missing);
     const target = translateRef.current;
     if (target) {
       translateText(text, langRef.current, target)
@@ -57,6 +64,12 @@ export default function LiveCaptions() {
   useEffect(() => {
     if (boxRef.current) boxRef.current.scrollTop = boxRef.current.scrollHeight;
   }, [captions, interim]);
+
+  // Cards for the sentence being spoken now, or the most recent sentences
+  const activeItems = useMemo(() => {
+    const text = interim || captions.slice(-2).map((c) => c.text).join(' ');
+    return matchText(text, dict, { spell }).items.slice(-7);
+  }, [interim, captions, dict, spell]);
 
   const allText = captions.map((c) => c.text).join('\n');
   const flash = (msg) => { setNotice(msg); setTimeout(() => setNotice(''), 2500); };
@@ -105,6 +118,7 @@ export default function LiveCaptions() {
             </div>
             <CaptionFeed captions={captions} interim={interim} listening={listening} fontSize={fontSize} contrast={contrast} boxRef={boxRef}
               emptyIdle={t('live.emptyIdle')} emptyLive={t('live.emptyLive')} />
+            {showSigns && <SignStrip items={activeItems} />}
           </div>
 
           <div className="d-flex flex-wrap gap-2 mt-3">
@@ -137,6 +151,14 @@ export default function LiveCaptions() {
             <div className="form-check form-switch mb-2">
               <input id="hc" className="form-check-input" type="checkbox" checked={contrast} onChange={(e) => setContrast(e.target.checked)} />
               <label className="form-check-label small" htmlFor="hc">{t('live.darkBox')}</label>
+            </div>
+            <div className="form-check form-switch mb-2">
+              <input id="sg" className="form-check-input" type="checkbox" checked={showSigns} onChange={(e) => setShowSigns(e.target.checked)} />
+              <label className="form-check-label small" htmlFor="sg">{t('live.showSigns')}</label>
+            </div>
+            <div className="form-check form-switch">
+              <input id="sp" className="form-check-input" type="checkbox" checked={spell} onChange={(e) => setSpell(e.target.checked)} disabled={!showSigns} />
+              <label className="form-check-label small" htmlFor="sp">{t('live.spell')}</label>
             </div>
           </div>
           <p className="small text-muted mt-3">

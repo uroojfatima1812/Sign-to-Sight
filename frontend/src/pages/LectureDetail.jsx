@@ -12,8 +12,11 @@ import Alert from '../components/Alert';
 import Spinner from '../components/Spinner';
 import Pagination from '../components/Pagination';
 import SearchInput from '../components/SearchInput';
+import SignStrip from '../components/SignStrip';
 import ReaderToolbar from '../components/ReaderToolbar';
 import ReaderCaption from '../components/ReaderCaption';
+import useSignDictionary from '../hooks/useSignDictionary.js';
+import { matchTokens, tokenize } from '../utils/signs';
 
 export default function LectureDetail() {
   const { id } = useParams();
@@ -29,6 +32,8 @@ export default function LectureDetail() {
   const prefs = user.preferences || {};
   const [size, setSize] = useState(Math.min(64, Math.max(16, prefs.fontSize || 28)));
   const [contrast, setContrast] = useState(prefs.highContrast !== false);
+  const [showSigns, setShowSigns] = useState(true);
+  const { dict } = useSignDictionary();
   const [focusId, setFocusId] = useState(null);
 
   // Captions are loaded one page at a time and searched on the server
@@ -45,6 +50,7 @@ export default function LectureDetail() {
 
   const items = captions.items || [];
   const focused = items.find((c) => c._id === focusId) || items[0] || null;
+  const signItems = useMemo(() => (focused && showSigns ? matchTokens(tokenize(focused.recognizedText), dict).items : []), [focused, showSigns, dict]);
 
   if (error && !data) return <div className="container py-4"><Alert>{error}</Alert><Link to={ROUTES.dashboard}>{t('ld.backMine')}</Link></div>;
   if (!data) return <Spinner />;
@@ -107,7 +113,7 @@ export default function LectureDetail() {
 
       <div className="my-3"><SearchInput value={captions.q} onChange={captions.setQ} placeholder={t('ld.search')} /></div>
       <Alert onClose={() => captions.setError('')}>{captions.error}</Alert>
-      <ReaderToolbar size={size} onSize={setSize} contrast={contrast} onContrast={setContrast} />
+      <ReaderToolbar size={size} onSize={setSize} contrast={contrast} onContrast={setContrast} showSigns={showSigns} onShowSigns={setShowSigns} />
       <div className={`caption-box static ${contrast ? '' : 'light'} ${captions.loading ? 'is-loading' : ''}`} style={{ fontSize: `${size}px` }} aria-busy={captions.loading}>
         {captions.items && captions.items.length === 0 && <p className="caption-empty">{t('ld.noMatch')}</p>}
         {items.map((c) => (
@@ -119,6 +125,11 @@ export default function LectureDetail() {
           />
         ))}
       </div>
+      {showSigns && items.length > 0 && (
+        <div className="reader-signs">
+          <SignStrip items={signItems} hint={t('rd.noSigns')} />
+        </div>
+      )}
       <Pagination pagination={captions.pagination} onChange={captions.setPage} disabled={captions.loading} />
     </div>
   );
