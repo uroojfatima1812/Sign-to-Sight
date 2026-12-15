@@ -22,6 +22,8 @@ const SharedLectures = lazy(() => import('./pages/SharedLectures'));
 const LectureDetail = lazy(() => import('./pages/LectureDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
+const Classes = lazy(() => import('./pages/Classes'));
+const Questions = lazy(() => import('./pages/Questions'));
 const Notes = lazy(() => import('./pages/Notes'));
 const Feedback = lazy(() => import('./pages/Feedback'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -71,6 +73,8 @@ export default function App() {
               <Route path={ROUTES.lecturePattern} element={guard(<LectureDetail />)} />
               <Route path={ROUTES.profile} element={guard(<Profile />)} />
               <Route path={ROUTES.notes} element={guard(<Notes />)} />
+              <Route path={ROUTES.classes} element={guard(<Classes />)} />
+              <Route path={ROUTES.questions} element={guard(<Questions />)} />
               <Route path={ROUTES.feedback} element={guard(<Feedback />)} />
 
               <Route path={ROUTES.admin.root} element={guard(<AdminLayout />, [ROLES.ADMIN], 'denied.admin')}>

@@ -5,6 +5,7 @@ import { useLang } from '../context/LangContext';
 import { CAN_RECORD } from '../constants/roles.js';
 import { ROUTES } from '../constants/routes.js';
 import LangSwitch from './LangSwitch';
+import NotificationBell from './NotificationBell';
 import RoleBadge from './RoleBadge';
 
 import logoMark from '../assets/icons/logo-mark.svg';
@@ -23,6 +24,8 @@ export default function Navbar() {
     ...(CAN_RECORD(role) ? [[ROUTES.live, 'nav.live'], [ROUTES.video, 'nav.video']] : []),
     [ROUTES.dashboard, role === 'student' ? 'nav.home' : 'nav.dashboard'],
     [ROUTES.shared, role === 'student' ? 'nav.recorded' : 'nav.shared'],
+    [ROUTES.classes, 'nav.classes'],
+    [ROUTES.questions, 'nav.questions'],
     ...(role === 'student' ? [[ROUTES.notes, 'nav.notes']] : []),
     ...(role !== 'admin' ? [[ROUTES.feedback, 'nav.feedback']] : []),
     ...(role === 'admin' ? [[ROUTES.admin.root, 'nav.admin']] : []),
@@ -42,6 +45,7 @@ export default function Navbar() {
           </ul>
           <div className="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
             <LangSwitch />
+            {user && <NotificationBell />}
             <div className="d-flex align-items-center gap-2" onClick={close}>
               {user ? (
                 <>

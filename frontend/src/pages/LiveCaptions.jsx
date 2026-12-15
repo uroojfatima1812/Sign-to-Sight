@@ -15,6 +15,7 @@ import { ROUTES } from '../constants/routes.js';
 import { matchText } from '../utils/signs';
 import Alert from '../components/Alert';
 import Modal from '../components/Modal';
+import ClassPicker from '../components/ClassPicker';
 import Waveform from '../components/Waveform';
 import SignStrip from '../components/SignStrip';
 import CaptionFeed from '../components/CaptionFeed';
@@ -36,7 +37,7 @@ export default function LiveCaptions() {
   const [spell, setSpell] = useState(true);
   const [notice, setNotice] = useState('');
   const [saveOpen, setSaveOpen] = useState(false);
-  const [saveForm, setSaveForm] = useState({ title: '', subject: '' });
+  const [saveForm, setSaveForm] = useState({ title: '', subject: '', course: '' });
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const boxRef = useRef(null);
@@ -91,7 +92,7 @@ export default function LiveCaptions() {
     if (!saveForm.title.trim()) return setSaveError(t('live.errTitle'));
     setSaving(true);
     try {
-      const lecture = await createLecture({ ...saveForm, language: lang, captions });
+      const lecture = await createLecture({ ...saveForm, course: saveForm.course || null, language: lang, captions });
       navigate(ROUTES.lecture(lecture._id));
     } catch (err) { setSaveError(errMsg(err)); }
     finally { setSaving(false); }
@@ -176,6 +177,7 @@ export default function LiveCaptions() {
             <input id="st" className="form-control mb-3" autoFocus value={saveForm.title} onChange={(e) => setSaveForm({ ...saveForm, title: e.target.value })} placeholder={t('live.phTitle')} />
             <label className="form-label" htmlFor="ss">{t('live.fSubject')}</label>
             <input id="ss" className="form-control mb-3" value={saveForm.subject} onChange={(e) => setSaveForm({ ...saveForm, subject: e.target.value })} placeholder={t('live.phSubject')} />
+            <ClassPicker id="sc" value={saveForm.course} onChange={(course) => setSaveForm({ ...saveForm, course })} />
             <p className="small text-muted">{t('live.willSave', { n: captions.length })}</p>
             <button className="btn btn-primary" disabled={saving}>{saving ? t('common.saving') : t('live.save')}</button>
           </form>

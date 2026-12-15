@@ -17,6 +17,8 @@ import ReaderToolbar from '../components/ReaderToolbar';
 import ReaderCaption from '../components/ReaderCaption';
 import useSignDictionary from '../hooks/useSignDictionary.js';
 import { saveNote, deleteNote } from '../services/noteService.js';
+import { askQuestion } from '../services/questionService.js';
+import ClassPicker from '../components/ClassPicker';
 import { matchTokens, tokenize } from '../utils/signs';
 
 export default function LectureDetail() {
@@ -41,6 +43,10 @@ export default function LectureDetail() {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState('');
   const [noteBusy, setNoteBusy] = useState(false);
+  const [askId, setAskId] = useState(null);
+  const [askDraft, setAskDraft] = useState('');
+  const [ok, setOk] = useState('');
+  const [courseId, setCourseId] = useState('');
 
   // Captions are loaded one page at a time and searched on the server
   const fetchCaptions = (params, signal) => listLectureCaptions(id, params, signal);
@@ -49,7 +55,7 @@ export default function LectureDetail() {
   useEffect(() => {
     const controller = new AbortController();
     getLecture(id, controller.signal)
-      .then((d) => { setData(d); setTitle(d.lecture.title); })
+      .then((d) => { setData(d); setTitle(d.lecture.title); setCourseId(d.lecture.course?._id || ''); })
       .catch((e) => { if (e.code !== 'ERR_CANCELED') setError(errMsg(e)); });
     return () => controller.abort();
   }, [id]);
@@ -72,9 +78,10 @@ export default function LectureDetail() {
   const patchLecture = (changes) => setData({ ...data, lecture: { ...lecture, ...changes } });
   const rename = async () => {
     try {
-      const l = await renameLecture(id, { title });
-      patchLecture({ title: l.title });
+      const l = await renameLecture(id, { title, course: courseId || null });
+      patchLecture({ title: l.title, course: l.course ? { _id: l.course._id || l.course, name: l.course.name } : null });
       setEditing(false);
+      if (l.course && !l.course.name) getLecture(id).then(setData).catch(() => {});
     } catch (e) { setError(errMsg(e)); }
   };
   const share = async (audience) => {
@@ -101,6 +108,12 @@ export default function LectureDetail() {
       setEditingId(null);
     } catch (e) { setError(errMsg(e)); } finally { setNoteBusy(false); }
   };
+  const openAsk = (captionId) => { setAskDraft(''); setAskId(captionId); };
+  const sendAsk = async () => {
+    setNoteBusy(true);
+    try { await askQuestion({ lecture: id, caption: askId, text: askDraft }); setAskId(null); setOk(t('rd.askSent')); }
+    catch (e) { setError(errMsg(e)); } finally { setNoteBusy(false); }
+  };
   const download = async () => {
     try { downloadBlob(await downloadTranscript(id), `${safeFileName(lecture.title, 'lecture')}.txt`); } catch (e) { setError(errMsg(e)); }
   };
@@ -109,11 +122,13 @@ export default function LectureDetail() {
     <div className="container py-4">
       <Link to={isOwner ? ROUTES.dashboard : ROUTES.shared} className="small">{t('ld.back')}</Link>
       <Alert onClose={() => setError('')}>{error}</Alert>
+      <Alert type="success" onClose={() => setOk('')}>{ok}</Alert>
       <div className="d-flex flex-wrap justify-content-between gap-2 my-2">
         <div>
           {editing ? (
             <div className="d-flex gap-2">
               <input className="form-control" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label={t('live.fTitle')} />
+              {isOwner && <div style={{ minWidth: 180 }}><ClassPicker id="ld-class" value={courseId} onChange={setCourseId} /></div>}
               <button className="btn btn-primary" onClick={rename}>{t('common.save')}</button>
               <button className="btn btn-outline-secondary" onClick={() => { setEditing(false); setTitle(lecture.title); }}>{t('common.cancel')}</button>
             </div>
@@ -124,6 +139,7 @@ export default function LectureDetail() {
             </h1>
           )}
           <div className="text-muted small">
+            {lecture.course?.name && <span className="badge text-bg-secondary me-1">{lecture.course.name}</span>}{lecture.subject || t('common.noSubject')} · {t('common.by')} {lecture.user?.name || t('ld.deletedUser')} · {fmtDate(lecture.createdAt)} · {lecture.captionCount} {t('common.captions')} · {lecture.wordCount} {t('common.words')}
           </div>
         </div>
         <div className="d-flex flex-wrap gap-2 align-self-start">
@@ -155,6 +171,13 @@ export default function LectureDetail() {
             onDraft={setDraft}
             onSave={saveEditor}
             onCancel={() => setEditingId(null)}
+            canAsk={user.role === 'student'}
+            asking={askId === c._id}
+            askDraft={askDraft}
+            onAsk={openAsk}
+            onAskDraft={setAskDraft}
+            onAskSend={sendAsk}
+            onAskCancel={() => setAskId(null)}
           />
         ))}
       </div>
