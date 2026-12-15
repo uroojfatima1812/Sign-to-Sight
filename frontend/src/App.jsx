@@ -16,6 +16,7 @@ const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const LiveCaptions = lazy(() => import('./pages/LiveCaptions'));
+const VideoCaptions = lazy(() => import('./pages/VideoCaptions'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SharedLectures = lazy(() => import('./pages/SharedLectures'));
 const LectureDetail = lazy(() => import('./pages/LectureDetail'));
@@ -52,6 +53,7 @@ export default function App() {
               <Route path={ROUTES.register} element={<Register />} />
               {/* Live captioning: teachers and admins only (students get a clear "access restricted" page) */}
               <Route path={ROUTES.live} element={guard(<LiveCaptions />, TEACHING_ROLES, 'denied.live')} />
+              <Route path={ROUTES.video} element={guard(<VideoCaptions />, TEACHING_ROLES, 'denied.video')} />
 
               {/* Students do not record: their home is a reading dashboard instead of "my lectures" */}
               <Route path={ROUTES.dashboard} element={guard(user?.role === ROLES.STUDENT ? <Navigate to={ROUTES.shared} replace /> : <Dashboard />)} />

@@ -4,6 +4,7 @@ export const ROUTES = {
   login: '/login',
   register: '/register',
   live: '/live',
+  video: '/video',
   dashboard: '/dashboard',
   shared: '/shared',
   lecture: (id) => `/lectures/${id}`,
