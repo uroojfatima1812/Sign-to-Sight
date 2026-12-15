@@ -6,6 +6,7 @@ import { parseListQuery, findPaginated, TEXT_COLLATION } from '../utils/paginati
 import { serializeLecture, serializeCaption } from '../utils/serializers.js';
 import { tr } from '../utils/i18n.js';
 import { logActivity } from './logService.js';
+import Note from '../models/Note.js';
 import LectureView from '../models/LectureView.js';
 import { withViewState, markOpened, sharedFilterFor } from './studentService.js';
 
@@ -88,7 +89,16 @@ export async function getCaptions(user, id, query) {
   const rx = containsRegex(query.q);
   if (rx) filter.$or = [{ recognizedText: rx }, { translation: rx }];
   const { items, pagination } = await findPaginated(Caption, filter, list);
-  return { items: items.map((c) => serializeCaption(c)), pagination };
+  // Mark the captions this person bookmarked, so the reader can show the filled bookmark and the note
+  const notes = await Note.find({ user: user._id, caption: { $in: items.map((c) => c._id) } }).select('caption text').lean();
+  const noteByCaption = new Map(notes.map((n) => [String(n.caption), n]));
+  return {
+    items: items.map((c) => {
+      const n = noteByCaption.get(String(c._id));
+      return { ...serializeCaption(c), note: n ? { _id: String(n._id), text: n.text || '' } : null };
+    }),
+    pagination,
+  };
 }
 
 // Plain-text transcript for the Download button (every caption, not just one page)
@@ -129,6 +139,7 @@ export async function remove(user, id) {
   if (!lecture) throw new ApiError(404, 'Lecture not found.');
   if (!isOwnerOf(user, lecture) && user.role !== 'admin') throw new ApiError(403, 'You can only delete your own lectures.');
   await Caption.deleteMany({ lecture: lecture._id });
+  await Note.deleteMany({ lecture: lecture._id });
   await LectureView.deleteMany({ lecture: lecture._id });
   await lecture.deleteOne();
   await logActivity(user, user.role === 'admin' && !isOwnerOf(user, lecture) ? 'ADMIN_DELETE_LECTURE' : 'LECTURE_DELETED', `"${lecture.title}"`);
