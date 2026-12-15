@@ -1,6 +1,6 @@
 {
   "name": "sound-to-sight",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Live and recorded captions with PSL sign cards. React frontend + Express/MongoDB backend.",
   "scripts": {
