@@ -1,4 +1,4 @@
-# Sound-to-Sight - Step 6 of 10: Admin panel
+# Sound-to-Sight 
 
 Adds in this step: Dashboard stats, users (create, edit, block, delete), all lectures, the sign dictionary with uploads and missing words, feedback replies, the activity log.
 
