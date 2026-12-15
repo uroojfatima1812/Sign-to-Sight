@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/response.js';
 import * as lectureService from '../services/lectureService.js';
+import * as insights from '../services/insightService.js';
 
 export const listMine = asyncHandler(async (req, res) => {
   const { items, pagination, summary } = await lectureService.listMine(req.user, req.query);
@@ -34,3 +35,5 @@ export const remove = asyncHandler(async (req, res) => {
   await lectureService.remove(req.user, req.params.id);
   sendSuccess(res, null, { message: 'Lecture deleted.' });
 });
+export const summary = asyncHandler(async (req, res) => sendSuccess(res, await insights.summary(req.user, req.params.id)));
+export const analytics = asyncHandler(async (req, res) => sendSuccess(res, await insights.analytics(req.user, req.params.id)));
