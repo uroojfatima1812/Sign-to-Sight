@@ -3,7 +3,7 @@
 Live captions and picture sign cards for Deaf and Hard-of-Hearing students.
 A teacher speaks, the class reads captions in real time, and each word can show a picture sign card underneath.
 
-**Progress: step 4 of 10 - Video captions**
+**Progress: step 5 of 10 - Student features**
 
 ## What is built so far
 
@@ -34,6 +34,12 @@ A teacher speaks, the class reads captions in real time, and each word can show 
 - Progress display while it works
 - Download the captions as an SRT subtitle file
 - Available to teachers and admins, linked from the navbar, home page, dashboard and live captions page
+
+### Step 5 - Student features
+- Bookmark a caption in the reader and add a private note to it
+- Notes page that lists all your bookmarks and notes
+- Student home with continue reading, recent shared lectures and unread counts
+- Feedback form with subject, message and a star rating (teachers and students)
 
 ## Tech stack
 
@@ -77,8 +83,8 @@ No real `.env` is included. Run `npm run setup` or copy your own in, and never c
 | 2 | Lectures and live captions | Done |
 | 3 | Sign cards | Done |
 | 4 | Video captions | Done |
-| 5 | Student features | Next |
-| 6 | Admin panel | Planned |
+| 5 | Student features | Done |
+| 6 | Admin panel | Next |
 | 7 | Classes, questions and notifications | Planned |
 | 8 | Learning tools | Planned |
 | 9 | Theme and offline reading | Planned |
