@@ -39,5 +39,11 @@ export const serializeMissing = (m) => {
 };
 // Images are NOT embedded in JSON. The client loads them from imagePath (cacheable, lazy loadable).
 // The version in the URL changes when the image changes, so browsers may cache it for a long time.
+export const serializeSign = (s, { admin = false } = {}) => {
+  const o = plain(s);
+  const out = { _id: idOf(o), word: o.word, aliases: o.aliases || [], category: o.category, imagePath: `/signs/${idOf(o)}/image?v=${o.updatedAt ? new Date(o.updatedAt).getTime() : 0}` };
+  if (admin) Object.assign(out, { isPlaceholder: !!o.isPlaceholder, createdAt: o.createdAt, updatedAt: o.updatedAt });
+  return out;
+};
 
 
