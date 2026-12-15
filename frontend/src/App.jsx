@@ -25,6 +25,13 @@ const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
 const Notes = lazy(() => import('./pages/Notes'));
 const Feedback = lazy(() => import('./pages/Feedback'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminLectures = lazy(() => import('./pages/admin/AdminLectures'));
+const AdminSigns = lazy(() => import('./pages/admin/AdminSigns'));
+const AdminFeedback = lazy(() => import('./pages/admin/AdminFeedback'));
+const AdminLogs = lazy(() => import('./pages/admin/AdminLogs'));
 
 const THEME_COLOR = { guest: '#070b16', student: '#060e1f', teacher: '#05140f', admin: '#14070d' };
 const TEACHING_ROLES = [ROLES.TEACHER, ROLES.ADMIN];
@@ -66,6 +73,14 @@ export default function App() {
               <Route path={ROUTES.notes} element={guard(<Notes />)} />
               <Route path={ROUTES.feedback} element={guard(<Feedback />)} />
 
+              <Route path={ROUTES.admin.root} element={guard(<AdminLayout />, [ROLES.ADMIN], 'denied.admin')}>
+                <Route index element={<AdminDashboard />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="lectures" element={<AdminLectures />} />
+                <Route path="signs" element={<AdminSigns />} />
+                <Route path="feedback" element={<AdminFeedback />} />
+                <Route path="logs" element={<AdminLogs />} />
+              </Route>
 
               <Route path="/home" element={<Navigate to={ROUTES.home} replace />} />
               <Route path="*" element={<NotFound />} />

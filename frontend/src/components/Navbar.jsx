@@ -25,6 +25,7 @@ export default function Navbar() {
     [ROUTES.shared, role === 'student' ? 'nav.recorded' : 'nav.shared'],
     ...(role === 'student' ? [[ROUTES.notes, 'nav.notes']] : []),
     ...(role !== 'admin' ? [[ROUTES.feedback, 'nav.feedback']] : []),
+    ...(role === 'admin' ? [[ROUTES.admin.root, 'nav.admin']] : []),
   ];
   const cls = ({ isActive }) => 'nav-link' + (isActive ? ' active' : '');
 

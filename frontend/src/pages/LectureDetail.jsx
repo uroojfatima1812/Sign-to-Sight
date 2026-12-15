@@ -82,7 +82,7 @@ export default function LectureDetail() {
   };
   const remove = async () => {
     if (!window.confirm(t('ld.confirmDelete'))) return;
-    try { await deleteLecture(id); navigate(ROUTES.dashboard); } catch (e) { setError(errMsg(e)); }
+    try { await deleteLecture(id); navigate(user.role === 'admin' && !isOwner ? ROUTES.admin.lectures : ROUTES.dashboard); } catch (e) { setError(errMsg(e)); }
   };
   const toggleBookmark = async (c) => {
     setNoteBusy(true);
