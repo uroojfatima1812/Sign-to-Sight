@@ -1,0 +1,22 @@
+# docker compose up --build   ->  http://localhost:5000
+# Set JWT_SECRET (32+ random characters) in your shell or a .env file next to this file.
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo-data:/data/db]
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: [mongo]
+    ports: ["5000:5000"]
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/sound_to_sight
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      CLIENT_URLS: ${CLIENT_URLS:-http://localhost:5000}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      TEACHER_INVITE_CODE: ${TEACHER_INVITE_CODE:-}
+volumes:
+  mongo-data:
