@@ -48,6 +48,7 @@ export default function Dashboard() {
         </div>
         <div className="d-flex gap-2 flex-wrap">
           {canLive && <Link to={ROUTES.live} className="btn btn-primary">{t('nav.live')}</Link>}
+          {canLive && <Link to={ROUTES.video} className="btn btn-outline-secondary">{t('home.cta.video')}</Link>}
         </div>
       </div>
 

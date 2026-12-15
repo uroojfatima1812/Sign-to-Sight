@@ -81,6 +81,7 @@ export default function Home() {
               <p className="hero-lead">{t('home.lead')}</p>
               <div className="d-flex flex-wrap gap-2 mt-4">
                 {primary}
+                {canLive && <Link to={ROUTES.video} className="btn btn-outline-secondary btn-lg">{t('home.cta.video')}</Link>}
               </div>
               <p className="hero-note mt-3">{t('home.note')}</p>
             </div>
