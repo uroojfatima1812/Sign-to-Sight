@@ -17,6 +17,18 @@ export const serializeUser = (u) => {
     lastLogin: o.lastLogin || null, createdAt: o.createdAt,
   };
 };
+export const serializeLecture = (l, opts) => {
+  const o = plain(l);
+  return {
+    _id: idOf(o), title: o.title, subject: o.subject, language: o.language, isShared: !!o.isShared, sharedWithTeachers: !!o.sharedWithTeachers,
+    captionCount: o.captionCount, wordCount: o.wordCount, user: person(o.user, opts),
+    createdAt: o.createdAt, updatedAt: o.updatedAt,
+  };
+};
+export const serializeCaption = (c) => {
+  const o = plain(c);
+  return { _id: idOf(o), recognizedText: o.recognizedText, translation: o.translation || '', timestamp: o.timestamp };
+};
 export const serializeLog = (l) => {
   const o = plain(l);
   return { _id: idOf(o), userName: o.userName, action: o.action, details: o.details, createdAt: o.createdAt };

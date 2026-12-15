@@ -60,12 +60,15 @@ const FEATURES = [
 export default function Home() {
   const { user } = useAuth();
   const { t } = useLang();
+  const canLive = user && CAN_RECORD(user.role);
   const chips = ['live', 'video', 'signs', 'spell', 'urdu', 'share', 'contrast', 'full'].map((k) => t(`home.chip.${k}`));
 
   // The main button depends on who is looking: only teachers/admins can start live captions
-  const primary = user
-    ? <Link to={ROUTES.dashboard} className="btn btn-primary btn-lg">{t('nav.dashboard')}</Link>
-    : <Link to={ROUTES.login} className="btn btn-primary btn-lg">{t('home.cta.teacherLogin')}</Link>;
+  const primary = canLive
+    ? <Link to={ROUTES.live} className="btn btn-primary btn-lg">{t('home.cta.start')}</Link>
+    : user
+      ? <Link to={ROUTES.shared} className="btn btn-primary btn-lg">{t('home.cta.readShared')}</Link>
+      : <Link to={ROUTES.login} className="btn btn-primary btn-lg">{t('home.cta.teacherLogin')}</Link>;
 
   return (
     <>
@@ -134,7 +137,9 @@ export default function Home() {
         <div className="cta-band">
           <h2 className="section-title">{t('home.cta.band')}</h2>
           <div className="d-flex justify-content-center flex-wrap gap-2 mt-3">
+            {canLive && <Link to={ROUTES.live} className="btn btn-primary btn-lg">{t('home.cta.try')}</Link>}
             {!user && <Link to={ROUTES.register} className="btn btn-primary btn-lg">{t('home.cta.create')}</Link>}
+            {user && !canLive && <Link to={ROUTES.shared} className="btn btn-primary btn-lg">{t('home.cta.readShared')}</Link>}
           </div>
         </div>
       </section>

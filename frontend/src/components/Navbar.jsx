@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
+import { CAN_RECORD } from '../constants/roles.js';
 import { ROUTES } from '../constants/routes.js';
 import LangSwitch from './LangSwitch';
 import RoleBadge from './RoleBadge';
@@ -19,7 +20,9 @@ export default function Navbar() {
   // What each role sees in the menu
   const role = user?.role;
   const links = !user ? [] : [
-    [ROUTES.dashboard, 'nav.dashboard'],
+    ...(CAN_RECORD(role) ? [[ROUTES.live, 'nav.live']] : []),
+    ...(role !== 'student' ? [[ROUTES.dashboard, 'nav.dashboard']] : []),
+    [ROUTES.shared, role === 'student' ? 'nav.recorded' : 'nav.shared'],
   ];
   const cls = ({ isActive }) => 'nav-link' + (isActive ? ' active' : '');
 

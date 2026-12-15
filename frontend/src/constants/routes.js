@@ -3,6 +3,10 @@ export const ROUTES = {
   home: '/',
   login: '/login',
   register: '/register',
+  live: '/live',
   dashboard: '/dashboard',
+  shared: '/shared',
+  lecture: (id) => `/lectures/${id}`,
+  lecturePattern: '/lectures/:id',
   profile: '/profile',
 };

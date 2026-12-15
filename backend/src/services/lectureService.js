@@ -1,0 +1,135 @@
+import Lecture from '../models/Lecture.js';
+import Caption from '../models/Caption.js';
+import { ApiError } from '../utils/ApiError.js';
+import { containsRegex, countWords } from '../utils/helpers.js';
+import { parseListQuery, findPaginated, TEXT_COLLATION } from '../utils/pagination.js';
+import { serializeLecture, serializeCaption } from '../utils/serializers.js';
+import { tr } from '../utils/i18n.js';
+import { logActivity } from './logService.js';
+import LectureView from '../models/LectureView.js';
+import { withViewState, markOpened, sharedFilterFor } from './studentService.js';
+
+const LECTURE_SORT = ['createdAt', 'title', 'wordCount', 'captionCount'];
+const MAX_CAPTIONS = 5000;
+const isOwnerOf = (user, lecture) => String(lecture.user?._id ?? lecture.user) === String(user._id);
+
+// Who may read a lecture: owner, any admin, anyone once shared with students, teachers when shared with teachers
+export const canViewLecture = (user, lecture) => {
+  if (isOwnerOf(user, lecture) || user.role === 'admin') return true;
+  if (user.role === 'student') return !!lecture.isShared;
+  return !!lecture.isShared || (user.role === 'teacher' && !!lecture.sharedWithTeachers);
+};
+
+async function loadViewable(user, id, { populate = false } = {}) {
+  let query = Lecture.findById(id);
+  if (populate) query = query.populate('user', 'name role');
+  const lecture = await query.lean();
+  if (!lecture) throw new ApiError(404, 'Lecture not found.');
+  if (!canViewLecture(user, lecture)) throw new ApiError(403, 'You do not have access to this lecture.');
+  return lecture;
+}
+
+export async function listMine(user, query) {
+  const list = parseListQuery(query, { allowedSortFields: LECTURE_SORT, defaultLimit: 9 });
+  const filter = { user: user._id };
+  const rx = containsRegex(query.q);
+  if (rx) filter.title = rx;
+  const [{ items, pagination }, agg] = await Promise.all([
+    findPaginated(Lecture, filter, list, { collation: TEXT_COLLATION }),
+    Lecture.aggregate([{ $match: { user: user._id } }, { $group: { _id: null, lectures: { $sum: 1 }, words: { $sum: '$wordCount' } } }]),
+  ]);
+  return { items: items.map((l) => serializeLecture(l)), pagination, summary: agg[0] ? { lectures: agg[0].lectures, words: agg[0].words } : { lectures: 0, words: 0 } };
+}
+
+export async function listShared(user, query) {
+  const list = parseListQuery(query, { allowedSortFields: LECTURE_SORT, defaultLimit: 9 });
+  const filter = await sharedFilterFor(user);
+  const rx = containsRegex(query.q);
+  if (rx) filter.title = rx;
+  const { items, pagination } = await findPaginated(Lecture, filter, list, { populate: { path: 'user', select: 'name role' }, collation: TEXT_COLLATION });
+  return { items: await withViewState(user, items), pagination };
+}
+
+export async function listAll(query) {
+  const list = parseListQuery(query, { allowedSortFields: LECTURE_SORT, defaultLimit: 8 });
+  const filter = {};
+  const rx = containsRegex(query.q);
+  if (rx) filter.title = rx;
+  const { items, pagination } = await findPaginated(Lecture, filter, list, { populate: { path: 'user', select: 'name email role' }, collation: TEXT_COLLATION });
+  return { items: items.map((l) => serializeLecture(l, { email: true })), pagination };
+}
+
+export async function create(user, { title, subject, language, captions }) {
+  const clean = captions.slice(0, MAX_CAPTIONS).map((c) => ({
+    recognizedText: String(c.text || '').trim().slice(0, 2000),
+    translation: String(c.translation || '').slice(0, 4000),
+    timestamp: c.time && !Number.isNaN(new Date(c.time).getTime()) ? new Date(c.time) : new Date(),
+  })).filter((c) => c.recognizedText);
+  if (!clean.length) throw new ApiError(422, 'There are no captions to save yet.');
+  const lecture = await Lecture.create({
+    user: user._id, title, subject: subject || '', language: language || 'en-US',
+    captionCount: clean.length, wordCount: clean.reduce((n, c) => n + countWords(c.recognizedText), 0),
+  });
+  await Caption.insertMany(clean.map((c) => ({ ...c, lecture: lecture._id })));
+  await logActivity(user, 'LECTURE_SAVED', `"${lecture.title}" (${clean.length} captions)`);
+  return serializeLecture(lecture);
+}
+
+export async function getOne(user, id) {
+  const lecture = await loadViewable(user, id, { populate: true });
+  await markOpened(user, lecture._id);
+  return { lecture: serializeLecture(lecture), isOwner: isOwnerOf(user, lecture) };
+}
+
+export async function getCaptions(user, id, query) {
+  await loadViewable(user, id);
+  const list = parseListQuery(query, { allowedSortFields: ['timestamp'], defaultSortBy: 'timestamp', defaultOrder: 'asc', defaultLimit: 50, maxLimit: 200 });
+  const filter = { lecture: id };
+  const rx = containsRegex(query.q);
+  if (rx) filter.$or = [{ recognizedText: rx }, { translation: rx }];
+  const { items, pagination } = await findPaginated(Caption, filter, list);
+  return { items: items.map((c) => serializeCaption(c)), pagination };
+}
+
+// Plain-text transcript for the Download button (every caption, not just one page)
+export async function getTranscript(user, id) {
+  const lecture = await loadViewable(user, id, { populate: true });
+  const captions = await Caption.find({ lecture: id }).sort({ timestamp: 1, _id: 1 }).limit(MAX_CAPTIONS).lean();
+  const lines = captions.map((c) => `[${new Date(c.timestamp).toISOString().slice(11, 19)}] ${c.recognizedText}${c.translation ? `\n   -> ${c.translation}` : ''}`);
+  return { title: lecture.title, text: `${lecture.title}\n${lecture.user?.name || ''} - ${new Date(lecture.createdAt).toISOString().slice(0, 10)}\n\n${lines.join('\n')}\n` };
+}
+
+export async function rename(user, id, { title, subject }) {
+  const lecture = await Lecture.findOne({ _id: id, user: user._id });
+  if (!lecture) throw new ApiError(404, 'Lecture not found.');
+  if (title !== undefined) lecture.title = title;
+  if (subject !== undefined) lecture.subject = subject;
+  await lecture.save();
+  return serializeLecture(lecture);
+}
+
+// audience 'students': a teacher can publish their own lectures, or ones an admin shared with teachers; admins any.
+// audience 'teachers': admins only (admin -> teachers, then the teacher shares onward to students).
+export async function toggleShare(user, id, audience, ctx) {
+  const lecture = await Lecture.findById(id);
+  if (!lecture) throw new ApiError(404, 'Lecture not found.');
+  const isAdmin = user.role === 'admin';
+  if (audience === 'teachers' && !isAdmin) throw new ApiError(403, tr(ctx, 'SHARE_TEACHERS_ADMIN_ONLY'));
+  if (!isAdmin && !isOwnerOf(user, lecture) && !lecture.sharedWithTeachers) throw new ApiError(404, 'Lecture not found.');
+  if (audience === 'teachers') lecture.sharedWithTeachers = !lecture.sharedWithTeachers;
+  else lecture.isShared = !lecture.isShared;
+  await lecture.save();
+  const on = audience === 'teachers' ? lecture.sharedWithTeachers : lecture.isShared;
+  await logActivity(user, `LECTURE_${on ? '' : 'UN'}SHARED_${audience.toUpperCase()}`, `"${lecture.title}"`);
+  return serializeLecture(lecture);
+}
+
+export async function remove(user, id) {
+  const lecture = await Lecture.findById(id);
+  if (!lecture) throw new ApiError(404, 'Lecture not found.');
+  if (!isOwnerOf(user, lecture) && user.role !== 'admin') throw new ApiError(403, 'You can only delete your own lectures.');
+  await Caption.deleteMany({ lecture: lecture._id });
+  await LectureView.deleteMany({ lecture: lecture._id });
+  await lecture.deleteOne();
+  await logActivity(user, user.role === 'admin' && !isOwnerOf(user, lecture) ? 'ADMIN_DELETE_LECTURE' : 'LECTURE_DELETED', `"${lecture.title}"`);
+}

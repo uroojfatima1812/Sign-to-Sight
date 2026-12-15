@@ -1,0 +1,125 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import usePagedQuery from '../hooks/usePagedQuery.js';
+import { getLecture, listLectureCaptions, renameLecture, shareLecture, deleteLecture, downloadTranscript } from '../services/lectureService.js';
+import { errMsg } from '../utils/errors.js';
+import { fmtDate, fmtTime } from '../utils/format.js';
+import { downloadBlob, safeFileName } from '../utils/download.js';
+import { useAuth } from '../context/AuthContext';
+import { useLang } from '../context/LangContext';
+import { ROUTES } from '../constants/routes.js';
+import Alert from '../components/Alert';
+import Spinner from '../components/Spinner';
+import Pagination from '../components/Pagination';
+import SearchInput from '../components/SearchInput';
+import ReaderToolbar from '../components/ReaderToolbar';
+import ReaderCaption from '../components/ReaderCaption';
+
+export default function LectureDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const { t } = useLang();
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState('');
+
+  // Reading controls start from the person's saved preferences (Profile page)
+  const prefs = user.preferences || {};
+  const [size, setSize] = useState(Math.min(64, Math.max(16, prefs.fontSize || 28)));
+  const [contrast, setContrast] = useState(prefs.highContrast !== false);
+  const [focusId, setFocusId] = useState(null);
+
+  // Captions are loaded one page at a time and searched on the server
+  const fetchCaptions = (params, signal) => listLectureCaptions(id, params, signal);
+  const captions = usePagedQuery(fetchCaptions, { defaultSortBy: 'timestamp', defaultOrder: 'asc', limit: 50 });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getLecture(id, controller.signal)
+      .then((d) => { setData(d); setTitle(d.lecture.title); })
+      .catch((e) => { if (e.code !== 'ERR_CANCELED') setError(errMsg(e)); });
+    return () => controller.abort();
+  }, [id]);
+
+  const items = captions.items || [];
+  const focused = items.find((c) => c._id === focusId) || items[0] || null;
+
+  if (error && !data) return <div className="container py-4"><Alert>{error}</Alert><Link to={ROUTES.dashboard}>{t('ld.backMine')}</Link></div>;
+  if (!data) return <Spinner />;
+
+  const { lecture, isOwner } = data;
+  const isTeacherOrAdmin = ['teacher', 'admin'].includes(user.role);
+  // Sharing chain: admin -> teachers -> students. A teacher can publish their own lectures, or ones an admin shared with teachers.
+  const canShareStudents = isTeacherOrAdmin && (isOwner || user.role === 'admin' || lecture.sharedWithTeachers);
+  const canShareTeachers = user.role === 'admin';
+  const canDelete = isOwner || user.role === 'admin';
+
+  const patchLecture = (changes) => setData({ ...data, lecture: { ...lecture, ...changes } });
+  const rename = async () => {
+    try {
+      const l = await renameLecture(id, { title });
+      patchLecture({ title: l.title });
+      setEditing(false);
+    } catch (e) { setError(errMsg(e)); }
+  };
+  const share = async (audience) => {
+    try { const l = await shareLecture(id, audience); patchLecture({ isShared: l.isShared, sharedWithTeachers: l.sharedWithTeachers }); } catch (e) { setError(errMsg(e)); }
+  };
+  const remove = async () => {
+    if (!window.confirm(t('ld.confirmDelete'))) return;
+    try { await deleteLecture(id); navigate(ROUTES.dashboard); } catch (e) { setError(errMsg(e)); }
+  };
+  const download = async () => {
+    try { downloadBlob(await downloadTranscript(id), `${safeFileName(lecture.title, 'lecture')}.txt`); } catch (e) { setError(errMsg(e)); }
+  };
+
+  return (
+    <div className="container py-4">
+      <Link to={isOwner ? ROUTES.dashboard : ROUTES.shared} className="small">{t('ld.back')}</Link>
+      <Alert onClose={() => setError('')}>{error}</Alert>
+      <div className="d-flex flex-wrap justify-content-between gap-2 my-2">
+        <div>
+          {editing ? (
+            <div className="d-flex gap-2">
+              <input className="form-control" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label={t('live.fTitle')} />
+              <button className="btn btn-primary" onClick={rename}>{t('common.save')}</button>
+              <button className="btn btn-outline-secondary" onClick={() => { setEditing(false); setTitle(lecture.title); }}>{t('common.cancel')}</button>
+            </div>
+          ) : (
+            <h1 className="h3 mb-1">
+              {lecture.title} {lecture.isShared && isTeacherOrAdmin && <span className="badge text-bg-success fs-6 align-middle">{t('ld.sharedStudents')}</span>}{' '}
+              {lecture.sharedWithTeachers && isTeacherOrAdmin && <span className="badge text-bg-info fs-6 align-middle">{t('ld.sharedTeachers')}</span>}
+            </h1>
+          )}
+          <div className="text-muted small">
+          </div>
+        </div>
+        <div className="d-flex flex-wrap gap-2 align-self-start">
+          <button className="btn btn-outline-secondary btn-sm" onClick={download}>{t('ld.download')}</button>
+          {isOwner && !editing && <button className="btn btn-outline-secondary btn-sm" onClick={() => setEditing(true)}>{t('ld.rename')}</button>}
+          {canShareTeachers && <button className={`btn btn-sm ${lecture.sharedWithTeachers ? 'btn-outline-warning' : 'btn-info'}`} onClick={() => share('teachers')}>{lecture.sharedWithTeachers ? t('ld.unshareTeachers') : t('ld.shareTeachers')}</button>}
+          {canShareStudents && <button className={`btn btn-sm ${lecture.isShared ? 'btn-outline-warning' : 'btn-success'}`} onClick={() => share('students')}>{lecture.isShared ? t('ld.unshare') : t('ld.share')}</button>}
+          {canDelete && <button className="btn btn-outline-danger btn-sm" onClick={remove}>{t('common.delete')}</button>}
+        </div>
+      </div>
+
+      <div className="my-3"><SearchInput value={captions.q} onChange={captions.setQ} placeholder={t('ld.search')} /></div>
+      <Alert onClose={() => captions.setError('')}>{captions.error}</Alert>
+      <ReaderToolbar size={size} onSize={setSize} contrast={contrast} onContrast={setContrast} />
+      <div className={`caption-box static ${contrast ? '' : 'light'} ${captions.loading ? 'is-loading' : ''}`} style={{ fontSize: `${size}px` }} aria-busy={captions.loading}>
+        {captions.items && captions.items.length === 0 && <p className="caption-empty">{t('ld.noMatch')}</p>}
+        {items.map((c) => (
+          <ReaderCaption
+            key={c._id}
+            caption={c}
+            focused={focused?._id === c._id}
+            onFocus={setFocusId}
+          />
+        ))}
+      </div>
+      <Pagination pagination={captions.pagination} onChange={captions.setPage} disabled={captions.loading} />
+    </div>
+  );
+}

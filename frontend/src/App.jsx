@@ -15,7 +15,10 @@ import { STORAGE_KEYS, safeStorage } from './constants/storageKeys.js';
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const LiveCaptions = lazy(() => import('./pages/LiveCaptions'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const SharedLectures = lazy(() => import('./pages/SharedLectures'));
+const LectureDetail = lazy(() => import('./pages/LectureDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -48,9 +51,12 @@ export default function App() {
               <Route path={ROUTES.login} element={<Login />} />
               <Route path={ROUTES.register} element={<Register />} />
               {/* Live captioning: teachers and admins only (students get a clear "access restricted" page) */}
+              <Route path={ROUTES.live} element={guard(<LiveCaptions />, TEACHING_ROLES, 'denied.live')} />
 
               {/* Students do not record: their home is a reading dashboard instead of "my lectures" */}
-              <Route path={ROUTES.dashboard} element={guard(<Dashboard />)} />
+              <Route path={ROUTES.dashboard} element={guard(user?.role === ROLES.STUDENT ? <Navigate to={ROUTES.shared} replace /> : <Dashboard />)} />
+              <Route path={ROUTES.shared} element={guard(<SharedLectures />)} />
+              <Route path={ROUTES.lecturePattern} element={guard(<LectureDetail />)} />
               <Route path={ROUTES.profile} element={guard(<Profile />)} />
 
 
