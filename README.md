@@ -3,7 +3,7 @@
 Live captions and picture sign cards for Deaf and Hard-of-Hearing students.
 A teacher speaks, the class reads captions in real time, and each word can show a picture sign card underneath.
 
-**Progress:  Sign cards**
+**Progress: step 4 of 10 - Video captions**
 
 ## What is built so far
 
@@ -18,23 +18,29 @@ A teacher speaks, the class reads captions in real time, and each word can show 
 ### Step 2 - Lectures and live captions
 - Live captions from the microphone (Web Speech API)
 - Save a lecture and read it again later in a reader view
-- Reader tools: text size, search inside the lecture and caption translation
 - Sharing: admin to teachers, teachers to students
 - Lecture lists with search, sorting and pagination
 
 ### Step 3 - Sign cards
 - A picture sign card under each caption word, in live captions and in the reader
 - Starter set of 39 cards
-- Alternative words that share one picture (for example, similar words use the same card)
+- Alternative words that share one picture
 - Letter-by-letter spelling for words that have no card
 - Missing words are reported, so admins can see which cards to add next
-- Toolbar switch to turn sign cards on or off
+
+### Step 4 - Video captions
+- Upload a video or audio file and get timed captions from it
+- Speech recognition (Whisper) runs in the browser, so the file is not sent to a server
+- Progress display while it works
+- Download the captions as an SRT subtitle file
+- Available to teachers and admins, linked from the navbar, home page, dashboard and live captions page
 
 ## Tech stack
 
 | Part | Tools |
 | --- | --- |
 | Frontend | React 18, Vite, React Router, Axios, Bootstrap 5 |
+| Speech | Web Speech API (live), Whisper via @huggingface/transformers (video) |
 | Backend | Node.js, Express, Mongoose |
 | Database | MongoDB (local or Atlas) |
 | Security | JWT, bcryptjs, Helmet, rate limiting, express-validator |
@@ -63,3 +69,17 @@ Demo accounts (development seed only):
 
 No real `.env` is included. Run `npm run setup` or copy your own in, and never commit `backend/.env`.
 
+## Roadmap
+
+| Step | What it adds | Status |
+| --- | --- | --- |
+| 1 | Foundation: login and roles | Done |
+| 2 | Lectures and live captions | Done |
+| 3 | Sign cards | Done |
+| 4 | Video captions | Done |
+| 5 | Student features | Next |
+| 6 | Admin panel | Planned |
+| 7 | Classes, questions and notifications | Planned |
+| 8 | Learning tools | Planned |
+| 9 | Theme and offline reading | Planned |
+| 10 | Tests, docs and Docker | Planned |
