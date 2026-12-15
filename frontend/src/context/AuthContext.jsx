@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo } 
 import { STORAGE_KEYS, safeStorage } from '../constants/storageKeys.js';
 import { setUnauthorizedHandler } from '../services/api.js';
 import { fetchMe, loginRequest, registerRequest, googleLoginRequest } from '../services/authService.js';
+import { clearPrivateCaches } from '../utils/offline.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -12,6 +13,7 @@ export function AuthProvider({ children }) {
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const clearSession = useCallback(() => {
+    clearPrivateCaches();
     safeStorage.remove(STORAGE_KEYS.token);
     safeStorage.remove(STORAGE_KEYS.role);
     setUser(null);

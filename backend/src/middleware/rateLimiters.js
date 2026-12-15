@@ -10,3 +10,4 @@ export const loginLimiter = make({ windowMs: 15 * 60 * 1000, limit: 20, skipSucc
 export const registerLimiter = make({ windowMs: 60 * 60 * 1000, limit: 20, message: 'Too many sign-ups from this network. Try again later.' });
 export const translateLimiter = make({ windowMs: 60 * 1000, limit: 60, message: 'Too many translation requests. Please wait a moment.' });
 export const reportLimiter = make({ windowMs: 60 * 1000, limit: 40, message: 'Too many reports.' });
+export const joinLimiter = make({ windowMs: 15 * 60 * 1000, limit: 20, message: 'Too many class-code attempts. Try again in 15 minutes.' });

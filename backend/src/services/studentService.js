@@ -1,12 +1,23 @@
 import Lecture from '../models/Lecture.js';
 import LectureView from '../models/LectureView.js';
 import Note from '../models/Note.js';
+import Enrollment from '../models/Enrollment.js';
 import { serializeLecture } from '../utils/serializers.js';
 
 // Lectures this person can read in "shared" lists
-// Students see lectures shared with students; teachers also see ones an admin shared with teachers
+// Ids of the classes a student has joined (null for other roles)
+export async function enrolledCourseIds(user) {
+  if (user.role !== 'student') return null;
+  const rows = await Enrollment.find({ user: user._id }).select('course').lean();
+  return new Set(rows.map((r) => String(r.course)));
+}
+
+// Students see lectures shared to everyone, plus lectures shared to a class they joined
 export async function sharedFilterFor(user) {
-  if (user.role === 'student') return { isShared: true };
+  if (user.role === 'student') {
+    const ids = [...(await enrolledCourseIds(user))];
+    return { isShared: true, $or: [{ course: null }, { course: { $in: ids } }] };
+  }
   return { $or: [{ isShared: true }, { sharedWithTeachers: true }] };
 }
 
@@ -25,7 +36,7 @@ export async function markOpened(user, lectureId) {
 // Numbers and shortcuts for the student home page
 export async function summary(user) {
   const filter = await sharedFilterFor(user);
-  const populate = { path: 'user', select: 'name role' };
+  const populate = [{ path: 'user', select: 'name role' }, { path: 'course', select: 'name' }];
   const [available, notes, views, latest] = await Promise.all([
     Lecture.find(filter).select('_id').lean(),
     Note.countDocuments({ user: user._id }),

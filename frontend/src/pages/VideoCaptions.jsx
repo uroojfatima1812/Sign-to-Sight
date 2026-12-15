@@ -10,6 +10,7 @@ import { errMsg } from '../utils/errors.js';
 import { downloadText, safeFileName } from '../utils/download.js';
 import { mmss } from '../utils/format.js';
 import { ROUTES } from '../constants/routes.js';
+import ClassPicker from '../components/ClassPicker';
 import { matchTokens, tokenize } from '../utils/signs';
 import Alert from '../components/Alert';
 import Waveform from '../components/Waveform';
@@ -34,6 +35,7 @@ function RecordedMode({ whisper, dict, report }) {
   const [now, setNow] = useState(0);
   const [over, setOver] = useState(false);
   const [title, setTitle] = useState('');
+  const [courseId, setCourseId] = useState('');
   const [saving, setSaving] = useState(false);
   const videoRef = useRef(null);
   const activeRef = useRef(null);
@@ -91,6 +93,7 @@ function RecordedMode({ whisper, dict, report }) {
       const lecture = await createLecture({
         title: title || t('video.defaultTitle'),
         subject: t('video.subjectVideo'),
+        course: courseId || null,
         captions: segments.map((s) => ({ text: s.text, time: new Date(base + s.start * 1000).toISOString() })),
       });
       navigate(ROUTES.lecture(lecture._id));
@@ -155,6 +158,7 @@ function RecordedMode({ whisper, dict, report }) {
                 <div className="d-flex flex-wrap gap-2 p-2">
                   <button className="btn btn-sm btn-outline-secondary" onClick={downloadSrt}>{t('video.srt')}</button>
                   <button className="btn btn-sm btn-outline-secondary" onClick={() => { setSegments([]); }}>{t('video.redo')}</button>
+                  {user && <span className="ms-auto"><ClassPicker id="vc" compact value={courseId} onChange={setCourseId} /></span>}
                   {user ? <button className="btn btn-sm btn-primary" onClick={save} disabled={saving}>{saving ? t('common.saving') : t('video.saveAs')}</button>
                     : <Link to={ROUTES.login} className="btn btn-sm btn-outline-primary ms-auto">{t('video.loginToSave')}</Link>}
                 </div>

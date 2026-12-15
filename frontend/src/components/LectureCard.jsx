@@ -19,7 +19,7 @@ export default function LectureCard({ lecture, showOwner = false, badges = false
           </span>
         )}
       </div>
-      <div className="small text-muted">{l.subject || t('common.noSubject')}{showOwner && ` · ${t('common.by')} ${l.user?.name || t('ld.deletedUser')}`}</div>
+      <div className="small text-muted">{l.course?.name && <span className="badge text-bg-secondary me-1">{l.course.name}</span>}{l.subject || t('common.noSubject')}{showOwner && ` · ${t('common.by')} ${l.user?.name || t('ld.deletedUser')}`}</div>
       <div className="small text-muted mb-3">{fmtDate(l.createdAt)} · {l.captionCount} {t('common.captions')} · {l.wordCount} {t('common.words')}</div>
       <div className="mt-auto d-flex gap-2">
         <Link to={ROUTES.lecture(l._id)} className="btn btn-sm btn-outline-primary">{t(readLabelKey)}</Link>

@@ -6,6 +6,7 @@ import Alert from '../components/Alert';
 import Spinner from '../components/Spinner';
 import Pagination from '../components/Pagination';
 import SearchInput from '../components/SearchInput';
+import ClassFilter from '../components/ClassFilter';
 import SortSelect from '../components/SortSelect';
 import LectureCard from '../components/LectureCard';
 import EmptyState from '../components/EmptyState';
@@ -30,6 +31,7 @@ export default function SharedLectures() {
       <div className="d-flex flex-wrap gap-2 mb-3">
         <SearchInput value={list.q} onChange={list.setQ} placeholder={t('shared.search')} />
         <SortSelect value={list.sortValue} onChange={list.setSortValue} options={SORTS} />
+        <ClassFilter value={list.filters.course || ''} onChange={(v) => list.setFilter('course', v)} />
       </div>
       {!list.items ? <Spinner /> : list.items.length === 0 ? (
         <EmptyState>{list.q ? t('dash.noMatch') : t('shared.empty')}</EmptyState>

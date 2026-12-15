@@ -2,6 +2,9 @@
 import User from '../models/User.js';
 import Lecture from '../models/Lecture.js';
 import Caption from '../models/Caption.js';
+import Question from '../models/Question.js';
+import Notification from '../models/Notification.js';
+import { removeUserLinks } from './courseService.js';
 import Note from '../models/Note.js';
 import LectureView from '../models/LectureView.js';
 import Feedback from '../models/Feedback.js';
@@ -59,6 +62,9 @@ export async function deleteUser(actor, id) {
   await LectureView.deleteMany({ $or: [{ user: user._id }, { lecture: { $in: lectureIds } }] });
   await Lecture.deleteMany({ user: user._id });
   await Feedback.deleteMany({ user: user._id });
+  await Question.deleteMany({ $or: [{ student: user._id }, { teacher: user._id }, { lecture: { $in: lectureIds } }] });
+  await Notification.deleteMany({ $or: [{ user: user._id }, { lecture: { $in: lectureIds } }] });
+  await removeUserLinks(user._id);
   await user.deleteOne();
   await logActivity(actor, 'ADMIN_DELETE_USER', user.email);
 }
