@@ -21,6 +21,9 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SharedLectures = lazy(() => import('./pages/SharedLectures'));
 const LectureDetail = lazy(() => import('./pages/LectureDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
+const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
+const Notes = lazy(() => import('./pages/Notes'));
+const Feedback = lazy(() => import('./pages/Feedback'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const THEME_COLOR = { guest: '#070b16', student: '#060e1f', teacher: '#05140f', admin: '#14070d' };
@@ -56,10 +59,12 @@ export default function App() {
               <Route path={ROUTES.video} element={guard(<VideoCaptions />, TEACHING_ROLES, 'denied.video')} />
 
               {/* Students do not record: their home is a reading dashboard instead of "my lectures" */}
-              <Route path={ROUTES.dashboard} element={guard(user?.role === ROLES.STUDENT ? <Navigate to={ROUTES.shared} replace /> : <Dashboard />)} />
+              <Route path={ROUTES.dashboard} element={guard(user?.role === ROLES.STUDENT ? <StudentDashboard /> : <Dashboard />)} />
               <Route path={ROUTES.shared} element={guard(<SharedLectures />)} />
               <Route path={ROUTES.lecturePattern} element={guard(<LectureDetail />)} />
               <Route path={ROUTES.profile} element={guard(<Profile />)} />
+              <Route path={ROUTES.notes} element={guard(<Notes />)} />
+              <Route path={ROUTES.feedback} element={guard(<Feedback />)} />
 
 
               <Route path="/home" element={<Navigate to={ROUTES.home} replace />} />

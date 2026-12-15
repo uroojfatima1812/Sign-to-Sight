@@ -10,4 +10,6 @@ export const ROUTES = {
   lecture: (id) => `/lectures/${id}`,
   lecturePattern: '/lectures/:id',
   profile: '/profile',
+  feedback: '/feedback',
+  notes: '/notes',
 };
