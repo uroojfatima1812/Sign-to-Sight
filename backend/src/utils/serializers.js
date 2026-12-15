@@ -29,6 +29,10 @@ export const serializeCaption = (c) => {
   const o = plain(c);
   return { _id: idOf(o), recognizedText: o.recognizedText, translation: o.translation || '', timestamp: o.timestamp };
 };
+export const serializeFeedback = (f) => {
+  const o = plain(f);
+  return { _id: idOf(o), subject: o.subject, message: o.message, rating: o.rating, status: o.status, adminReply: o.adminReply || '', user: person(o.user, { email: true }), createdAt: o.createdAt, updatedAt: o.updatedAt };
+};
 export const serializeLog = (l) => {
   const o = plain(l);
   return { _id: idOf(o), userName: o.userName, action: o.action, details: o.details, createdAt: o.createdAt };
@@ -46,4 +50,9 @@ export const serializeSign = (s, { admin = false } = {}) => {
   return out;
 };
 
+export const serializeNote = (n, extra = {}) => {
+  const o = plain(n);
+  const lec = o.lecture && typeof o.lecture === 'object' && o.lecture.title !== undefined ? { _id: idOf(o.lecture), title: o.lecture.title, subject: o.lecture.subject || '' } : null;
+  return { _id: idOf(o), lecture: lec || (o.lecture ? idOf({ _id: o.lecture }) : null), caption: String(o.caption), captionText: o.captionText, text: o.text || '', createdAt: o.createdAt, updatedAt: o.updatedAt, ...extra };
+};
 
