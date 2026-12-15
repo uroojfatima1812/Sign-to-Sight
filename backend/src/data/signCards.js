@@ -626,7 +626,7 @@ const raw = [
 // A word card must not clash with another card's word, and an alias can belong to one card only
 const words = new Set(raw.map((r) => r[0]));
 const used = new Set();
-const all = raw.map(([word, picture, category, aliases]) => [
+export const cards = raw.map(([word, picture, category, aliases]) => [
   word,
   picture,
   category,
@@ -636,7 +636,3 @@ const all = raw.map(([word, picture, category, aliases]) => [
     return true;
   }),
 ]);
-
-// First release: a small starter set (the full set of about 600 cards comes in the final version)
-const STARTER = new Set(['hello','goodbye','thank you','please','sorry','welcome','yes','no','help','stop','wait','good','quiet','again','important','teacher','student','class','lecture','question','answer','understand','learn','write','read','listen','see','speak','exam','homework','project','computer','internet','today','tomorrow','yesterday','time','name','friend']);
-export const cards = all.filter((c) => STARTER.has(c[0]));
