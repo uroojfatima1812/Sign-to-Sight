@@ -4,6 +4,7 @@ import lectureRoutes from './lectureRoutes.js';
 import signRoutes from './signRoutes.js';
 import translateRoutes from './translateRoutes.js';
 import feedbackRoutes from './feedbackRoutes.js';
+import adminRoutes from './adminRoutes.js';
 import studentRoutes from './studentRoutes.js';
 import { dbState } from '../config/db.js';
 
@@ -17,5 +18,6 @@ router.use('/lectures', lectureRoutes);
 router.use('/signs', signRoutes);
 router.use('/translate', translateRoutes);
 router.use('/feedback', feedbackRoutes);
+router.use('/admin', adminRoutes);
 router.use('/me', studentRoutes);
 export default router;
