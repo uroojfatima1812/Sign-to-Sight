@@ -12,4 +12,5 @@ export const ROUTES = {
   profile: '/profile',
   feedback: '/feedback',
   notes: '/notes',
+  admin: { root: '/admin', users: '/admin/users', lectures: '/admin/lectures', signs: '/admin/signs', feedback: '/admin/feedback', logs: '/admin/logs' },
 };
