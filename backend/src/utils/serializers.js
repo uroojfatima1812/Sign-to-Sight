@@ -1,0 +1,31 @@
+// Response shaping (manual section 8.7): return only the fields the client needs, never raw documents.
+const plain = (doc) => (doc && typeof doc.toObject === 'function' ? doc.toObject() : doc);
+const idOf = (v) => (v && v._id ? String(v._id) : v ? String(v) : null);
+const person = (ref, { email = false } = {}) => {
+  if (!ref) return null;
+  if (typeof ref !== 'object' || !('name' in ref)) return idOf(ref);
+  const out = { _id: idOf(ref), name: ref.name, role: ref.role };
+  if (email) out.email = ref.email;
+  return out;
+};
+
+export const serializeUser = (u) => {
+  const o = plain(u);
+  return {
+    _id: idOf(o), name: o.name, email: o.email, role: o.role, status: o.status, authProvider: o.authProvider,
+    preferences: { fontSize: o.preferences?.fontSize ?? 30, highContrast: o.preferences?.highContrast ?? true, language: o.preferences?.language ?? 'en-US' },
+    lastLogin: o.lastLogin || null, createdAt: o.createdAt,
+  };
+};
+export const serializeLog = (l) => {
+  const o = plain(l);
+  return { _id: idOf(o), userName: o.userName, action: o.action, details: o.details, createdAt: o.createdAt };
+};
+export const serializeMissing = (m) => {
+  const o = plain(m);
+  return { _id: idOf(o), word: o.word, count: o.count, lastSeen: o.lastSeen };
+};
+// Images are NOT embedded in JSON. The client loads them from imagePath (cacheable, lazy loadable).
+// The version in the URL changes when the image changes, so browsers may cache it for a long time.
+
+
