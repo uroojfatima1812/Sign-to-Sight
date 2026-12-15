@@ -6,6 +6,7 @@ import { CAN_RECORD } from '../constants/roles.js';
 import { ROUTES } from '../constants/routes.js';
 import LangSwitch from './LangSwitch';
 import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 import RoleBadge from './RoleBadge';
 
 import logoMark from '../assets/icons/logo-mark.svg';
@@ -45,6 +46,7 @@ export default function Navbar() {
           </ul>
           <div className="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
             <LangSwitch />
+            <ThemeToggle />
             {user && <NotificationBell />}
             <div className="d-flex align-items-center gap-2" onClick={close}>
               {user ? (
